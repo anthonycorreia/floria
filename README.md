@@ -36,6 +36,40 @@ Même Wi-Fi, ouvrir `http://<IP-du-PC>:8000`. L'appareil photo fonctionne.
 La géolocalisation et l'installation en app exigent HTTPS : pour ça, utiliser un tunnel
 (`cloudflared tunnel --url http://localhost:8000`) ou passer par Capacitor (voir plus bas).
 
+## Installer avec Docker
+
+Sur la machine serveur (Docker et le plugin Compose installés) :
+
+```bash
+git clone https://github.com/anthonycorreia/floria.git && cd floria
+cp .env.example .env                 # puis colle ta clé dans PLANTNET_API_KEY
+docker compose up -d --build         # http://<IP-du-serveur>:8000
+docker compose exec -it floria python3 server.py adduser anthony
+```
+
+- `.env` est lu au démarrage mais **n'est jamais copié dans l'image**.
+- Les données (comptes, plantes, photos, fiches) vivent dans le volume Docker `floria-data`
+  et survivent aux mises à jour.
+- Mettre à jour : `git pull && docker compose up -d --build`.
+- Logs : `docker compose logs -f floria`.
+- Les autres commandes de comptes s'utilisent de la même façon :
+  `docker compose exec -it floria python3 server.py users`.
+
+Sauvegarder / restaurer les données :
+
+```bash
+docker compose cp floria:/app/data ./sauvegarde-data          # sauvegarde
+docker compose cp ./sauvegarde-data/. floria:/app/data         # restauration
+docker compose exec -u root floria chown -R floria:floria /app/data
+docker compose restart floria
+```
+
+Pour récupérer les données de l'installation actuelle (dossier `data/`), copie-les dans le
+conteneur après le premier démarrage avec la commande de restauration ci-dessus.
+
+Accès depuis Internet : placer un reverse proxy HTTPS (Caddy, Traefik, Nginx Proxy Manager…)
+devant le port 8000 plutôt que d'exposer le port directement.
+
 ## Structure
 
 | Fichier | Rôle |

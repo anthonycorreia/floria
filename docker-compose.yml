@@ -1,0 +1,16 @@
+services:
+  floria:
+    build: .
+    image: floria:latest
+    container_name: floria
+    restart: unless-stopped
+    # Clé Pl@ntNet et réglages : lus depuis .env (jamais copié dans l'image)
+    env_file: .env
+    ports:
+      - "${PORT:-8000}:${PORT:-8000}"
+    volumes:
+      # Comptes, sessions, plantes, photos et fiches
+      - floria-data:/app/data
+
+volumes:
+  floria-data:
