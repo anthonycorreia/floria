@@ -442,3 +442,26 @@ code { font: .85em ui-monospace, Menlo, Consolas, monospace; background: #eef3e8
 .rem-source { margin: 0; }
 .rem-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 button.link { font: inherit; color: var(--green-2); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+
+/* ---------- Compte ---------- */
+body.logged-out .tabbar { display: none; }
+body.logged-out { padding-bottom: 0; }
+.account-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer;
+  background: var(--green); color: #fff; font: 700 .95rem var(--sans);
+}
+.account-btn:hover { background: var(--green-2); }
+.login { max-width: 360px; margin: 24px auto 0; text-align: center; }
+.login-logo { width: 84px; height: 84px; border-radius: 22px; margin: 0 auto 14px; box-shadow: var(--shadow); }
+.login h2 { font-size: 1.8rem; color: var(--green); margin-bottom: 6px; }
+.login form {
+  display: grid; gap: 14px; text-align: left; margin: 22px 0 16px;
+  background: var(--surface); padding: 18px; border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.login label { display: grid; gap: 6px; font-weight: 600; font-size: .9rem; }
+.login input {
+  font: inherit; font-weight: 400; padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.login input:focus { outline: 2px solid var(--leaf); border-color: transparent; }
+.login-error { margin: 0; color: var(--danger); font-size: .9rem; }

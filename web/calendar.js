@@ -17,7 +17,7 @@ export async function dueCount() {
   return dueToday(await db.all()).length;
 }
 
-export async function renderCalendar(view, { toast, blobUrl, onChange }) {
+export async function renderCalendar(view, { toast, photoSrc, onChange }) {
   const today = startOfDay(new Date());
   ui.month ??= new Date(today.getFullYear(), today.getMonth(), 1);
   ui.selected ??= dayKey(today);
@@ -71,7 +71,7 @@ export async function renderCalendar(view, { toast, blobUrl, onChange }) {
     const e = it.entry;
     const sheet = sheets.get(e.species.scientificName);
     const tip = sheet?.[TASKS[it.type].careField];
-    const img = e.photos[0] ? blobUrl(e.photos[0].blob) : e.species.images[0]?.url;
+    const img = e.photos[0] ? photoSrc(e.photos[0]) : e.species.images[0]?.url;
     const late = isToday && it.date < today;
     return `
       <li class="task-item" style="--task:${TASKS[it.type].color}">
@@ -143,7 +143,7 @@ export async function renderCalendar(view, { toast, blobUrl, onChange }) {
       await db.put(entry);
       toast(act === "done" ? `${TASKS[btn.dataset.type].label} noté` : "Reporté à demain");
     }
-    await renderCalendar(view, { toast, blobUrl, onChange });
+    await renderCalendar(view, { toast, photoSrc, onChange });
     onChange?.();
   };
 }

@@ -1,4 +1,5 @@
-import { db, care, migrateLocalCare } from "./db.js";
+import { db, care, migrateLocal, forgetAll } from "./db.js";
+import { api, AuthError, photoUrl } from "./api.js";
 import { mountCare } from "./care.js";
 import { mountReminders } from "./reminders.js";
 import { renderCalendar, dueCount } from "./calendar.js";
@@ -36,6 +37,8 @@ function toast(msg) {
 // URL d'objets créées pour la vue courante (libérées au changement de vue)
 let viewUrls = [];
 const blobUrl = (blob) => { const u = URL.createObjectURL(blob); viewUrls.push(u); return u; };
+// Photo enregistrée sur le serveur (id) ou pas encore envoyée (blob)
+const photoSrc = (p) => (p.id ? photoUrl(p.id) : blobUrl(p.blob));
 
 // ---------- État de l'identification en cours ----------
 const state = {
@@ -113,16 +116,10 @@ async function identify() {
   try {
     const images = await Promise.all(state.photos.map(async (p) =>
       ({ data: await blobToBase64(p.blob), organ: p.organ })));
-    const resp = await fetch("api/identify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ images, lang: "fr" }),
-    });
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) throw new Error(data.error || `Erreur ${resp.status}`);
+    const data = await api("POST", "identify", { images, lang: "fr" });
     state.results = (data.results || []).map(normalize);
   } catch (e) {
-    state.error = e.message === "Failed to fetch" ? "Pas de connexion au serveur" : e.message;
+    state.error = e.message === "serveur injoignable" ? "Pas de connexion au serveur" : e.message;
   } finally {
     state.loading = false;
     render();
@@ -240,7 +237,7 @@ function resultCard(r, i) {
 function renderSheet(sp, { entry = null, resultIndex = null } = {}) {
   const name = sp.commonNames[0] || sp.scientificName;
   const userPhotos = entry
-    ? entry.photos.map((p) => ({ src: blobUrl(p.blob), cap: `Ma photo · ${organLabel(p.organ)}` }))
+    ? entry.photos.map((p) => ({ src: photoSrc(p), cap: `Ma photo · ${organLabel(p.organ)}` }))
     : state.photos.map((p) => ({ src: p.url, cap: `Ma photo · ${organLabel(p.organ)}` }));
   const refPhotos = sp.images.map((im) => ({
     src: im.url, cap: [organLabel(im.organ), im.author].filter(Boolean).join(" · "),
@@ -375,7 +372,7 @@ async function renderHerbier() {
   const cards = items.map((it) => {
     const sp = it.species;
     const name = it.nickname || sp.commonNames[0] || sp.scientificName;
-    const img = it.photos[0] ? blobUrl(it.photos[0].blob) : sp.images[0]?.url;
+    const img = it.photos[0] ? photoSrc(it.photos[0]) : sp.images[0]?.url;
     const hay = [name, sp.scientificName, sp.family, ...sp.commonNames].join(" ").toLowerCase();
     return { hay, html: `
       <a class="plant-card" href="#/plant/${esc(it.id)}">
@@ -406,6 +403,7 @@ view.addEventListener("click", async (e) => {
   const i = Number(el.dataset.i);
   switch (el.dataset.act) {
     case "camera": $("#cameraInput").click(); break;
+    case "retry": render(); break;
     case "gallery": $("#galleryInput").click(); break;
     case "identify": identify(); break;
     case "remove":
@@ -465,7 +463,14 @@ async function saveResult(i, btn) {
     purchaseDate: null,
     wiki: wikiCache.get(sp.scientificName) || null,
   };
-  await db.put(entry);
+  try {
+    await db.put(entry);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "Ajouter à mon herbier";
+    toast(`Enregistrement impossible : ${e.message}`);
+    return;
+  }
   resetIdentify();
   toast("Ajoutée à votre herbier");
   location.hash = `#/plant/${entry.id}`;
@@ -486,6 +491,21 @@ function currentRoute() {
 }
 
 async function render() {
+  if (!currentUser) return showLogin();
+  try {
+    await renderRoute();
+  } catch (e) {
+    if (e instanceof AuthError) return;   // l'écran de connexion prend le relais
+    view.innerHTML = `
+      <section class="empty-hero small">
+        <h2>Oups</h2>
+        <p>${esc(e.message)}. Vérifiez que le serveur Floria est lancé.</p>
+        <button class="btn primary" data-act="retry">Réessayer</button>
+      </section>`;
+  }
+}
+
+async function renderRoute() {
   viewUrls.forEach(URL.revokeObjectURL);
   viewUrls = [];
   const { name, id } = currentRoute();
@@ -503,7 +523,7 @@ async function render() {
     await renderSheetPage(view, decodeURIComponent(id), { toast });
   } else if (name === "calendrier") {
     title = "Calendrier";
-    await renderCalendar(view, { toast, blobUrl, onChange: updateBadge });
+    await renderCalendar(view, { toast, photoSrc, onChange: updateBadge });
   } else if (name === "result" && state.results?.[Number(id)]) {
     title = "Fiche plante"; tab = "identify"; showBack = true;
     renderSheet(state.results[Number(id)], { resultIndex: Number(id) });
@@ -534,6 +554,86 @@ $("#backBtn").addEventListener("click", () => {
 
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
 
+// ---------- Compte ----------
+let currentUser = null;
+
+function applyUser() {
+  document.body.classList.toggle("logged-out", !currentUser);
+  const btn = $("#accountBtn");
+  btn.hidden = !currentUser;
+  if (currentUser) {
+    btn.textContent = currentUser.charAt(0).toUpperCase();
+    btn.title = `Connecté : ${currentUser}`;
+  }
+}
+
+function showLogin(message = "") {
+  $("#title").textContent = "Floria";
+  $("#backBtn").hidden = true;
+  view.innerHTML = `
+    <section class="login">
+      <img src="icon.svg" alt="" class="login-logo">
+      <h2>Bienvenue</h2>
+      <p class="muted">Connectez-vous pour retrouver vos plantes, vos rappels et les fiches d'entretien.</p>
+      <form id="loginForm">
+        <label>Nom d'utilisateur
+          <input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label>Mot de passe
+          <input type="password" name="password" autocomplete="current-password" required></label>
+        <p class="login-error" id="loginError" ${message ? "" : "hidden"}>${esc(message)}</p>
+        <button class="btn primary big wide">Se connecter</button>
+      </form>
+    </section>`;
+  const form = $("#loginForm");
+  form.username.focus();
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = form.querySelector("button");
+    btn.disabled = true;
+    try {
+      const me = await api("POST", "login", {
+        username: form.username.value.trim(), password: form.password.value,
+      });
+      currentUser = me.name;
+      applyUser();
+      await render();
+      importLocalData();
+    } catch (err) {
+      const box = $("#loginError");
+      box.textContent = err.message;
+      box.hidden = false;
+      btn.disabled = false;
+      form.password.select();
+    }
+  });
+}
+
+$("#accountBtn").addEventListener("click", async () => {
+  if (!confirm(`Connecté en tant que « ${currentUser} ».\n\nSe déconnecter de cet appareil ?`)) return;
+  await api("POST", "logout").catch(() => {});
+  loggedOut();
+});
+
+function loggedOut() {
+  currentUser = null;
+  forgetAll();
+  resetIdentify();
+  applyUser();
+  showLogin();
+}
+window.addEventListener("floria:logged-out", () => { if (currentUser) loggedOut(); });
+
+// Herbier et fiches créés dans ce navigateur avant les comptes : envoyés au compte
+async function importLocalData() {
+  try {
+    const r = await migrateLocal();
+    if (r.plants || r.sheets) {
+      toast(`Ajouté à votre compte : ${r.plants} plante(s), ${r.sheets} fiche(s)`);
+      render();
+    }
+  } catch { /* serveur injoignable : nouvel essai à la prochaine connexion */ }
+}
+
 // ---------- Démarrage ----------
 fetch("api/status").then((r) => r.json()).then((s) => {
   $("#modeBadge").hidden = !s.mock;
@@ -543,9 +643,17 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-render();
-
-// Fiches créées avant le stockage serveur : envoyées une fois au serveur
-migrateLocalCare()
-  .then((n) => { if (n) { toast(`${n} fiche(s) d'entretien envoyée(s) au serveur`); render(); } })
-  .catch(() => { /* serveur injoignable : nouvel essai au prochain lancement */ });
+(async () => {
+  try {
+    currentUser = (await api("GET", "me")).name;
+  } catch (e) {
+    if (!(e instanceof AuthError)) {
+      view.innerHTML = `<section class="empty-hero small"><h2>Serveur injoignable</h2>
+        <p>Vérifiez que le serveur Floria est lancé, puis rechargez la page.</p></section>`;
+      return;
+    }
+  }
+  applyUser();
+  await render();
+  if (currentUser) importLocalData();
+})();

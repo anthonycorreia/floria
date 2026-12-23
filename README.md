@@ -6,12 +6,30 @@ probables, et on garde ses trouvailles dans un herbier personnel stocké sur l'a
 ## Lancer en local
 
 ```bash
-cp .env.example .env      # puis colle ta clé dans PLANTNET_API_KEY
-python3 server.py         # http://localhost:8000
+cp .env.example .env              # puis colle ta clé dans PLANTNET_API_KEY
+python3 server.py adduser anthony # crée un compte (le mot de passe est demandé)
+python3 server.py                 # http://localhost:8000
 ```
 
 Clé gratuite (500 identifications/jour) : créer un compte sur https://my.plantnet.org.
 Sans clé, le serveur tourne en **mode démo** (réponses fictives, badge « Démo »).
+
+### Comptes
+
+Il n'y a pas d'inscription depuis l'app : les comptes se gèrent sur le serveur.
+
+```bash
+python3 server.py adduser <nom>   # créer un compte
+python3 server.py passwd <nom>    # changer le mot de passe (déconnecte ses appareils)
+python3 server.py deluser <nom>   # supprimer un compte ET ses plantes et photos
+python3 server.py users           # lister les comptes
+```
+
+- Chaque compte a **ses plantes, photos et rappels** ; les **fiches d'entretien sont communes**.
+- Session de 6 mois par appareil (cookie protégé) ; bouton rond en haut à droite pour se déconnecter.
+- Mots de passe hachés (scrypt), jamais stockés en clair ; 5 erreurs de suite bloquent la connexion 1 minute.
+- À la première connexion sur un appareil, l'herbier et les fiches créés avant les comptes
+  dans ce navigateur sont ajoutés au compte, puis effacés du navigateur.
 
 ### Tester sur le téléphone
 Même Wi-Fi, ouvrir `http://<IP-du-PC>:8000`. L'appareil photo fonctionne.
@@ -22,10 +40,10 @@ La géolocalisation et l'installation en app exigent HTTPS : pour ça, utiliser 
 
 | Fichier | Rôle |
 |---|---|
-| `server.py` | Sert l'app, relaie `/api/identify` vers Pl@ntNet (la clé reste côté serveur), enregistre les fiches |
-| `data/care.json` | Fiches d'entretien (créé automatiquement, à sauvegarder) |
+| `server.py` | Sert l'app, comptes, relaie `/api/identify` vers Pl@ntNet, enregistre plantes, photos et fiches |
+| `web/api.js` | Appels au serveur (session par cookie) |
 | `web/app.js` | Interface : identification, fiche plante, herbier, routeur |
-| `web/db.js` | Herbier et fiches d'entretien dans IndexedDB (photos, notes, lieu) |
+| `web/db.js` | Plantes et fiches via le serveur ; reprise des données d'avant les comptes |
 | `web/care.js` | Fiches d'entretien rédigées à la main, une par espèce |
 | `web/sheets.js` | Onglet Fiches : liste, création, modèle JSON commenté, import / export JSON |
 | `web/schedule.js` | Calcul des rappels (arrosage été/hiver, engrais, rempotage, taille), sans interface |
@@ -40,14 +58,19 @@ Fiches d'entretien : saisies à la main depuis la fiche plante (exposition, arro
 Elles sont rattachées au nom scientifique : toutes les observations d'une même espèce
 partagent la même fiche. Elles restent dans le navigateur, comme l'herbier.
 
-### Où sont les fiches ?
+### Où sont les données ?
 
-Sur le **serveur**, dans `data/care.json` : tous les appareils qui ouvrent l'app voient les mêmes fiches.
-Pour les sauvegarder, copier ce fichier. Si le serveur est injoignable, l'app affiche la dernière
-version reçue (lecture seule). L'herbier, les photos et les rappels restent, eux, dans chaque navigateur.
+Tout est sur le **serveur**, dans `data/` (à sauvegarder en copiant ce dossier) :
 
-API : `GET /api/care`, `PUT /api/care/<espèce>`, `DELETE /api/care/<espèce>`.
-Pas de mot de passe : tout appareil du réseau local qui accède au serveur peut modifier les fiches.
+| Fichier | Contenu |
+|---|---|
+| `data/users.json` | Comptes (mots de passe hachés) |
+| `data/sessions.json` | Appareils connectés |
+| `data/users/<id>/plants.json` | Herbier et rappels d'un compte |
+| `data/users/<id>/photos/` | Photos d'un compte |
+| `data/care.json` | Fiches d'entretien (communes) |
+
+Si le serveur est injoignable, les fiches restent lisibles (dernière version reçue) ; le reste demande le serveur.
 
 ### Importer des fiches (JSON)
 
