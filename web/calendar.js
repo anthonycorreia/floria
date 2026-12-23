@@ -30,8 +30,8 @@ export async function renderCalendar(view, { toast, photoSrc, onChange }) {
     view.innerHTML = `
       <section class="empty-hero small">
         <h2>Aucune plante suivie</h2>
-        <p>Ouvrez une plante de votre herbier et touchez « Suivre cette plante » pour planifier arrosage, engrais, rempotage et taille.</p>
-        <a class="btn primary" href="#/herbier">Ouvrir mon herbier</a>
+        <p>Ouvrez une de vos plantes et touchez « Suivre cette plante » pour planifier arrosage, engrais, rempotage et taille.</p>
+        <a class="btn primary" href="#/herbier">Voir mes plantes</a>
       </section>`;
     return;
   }

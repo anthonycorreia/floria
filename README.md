@@ -1,7 +1,7 @@
 # Floria — identification de plantes
 
 Web app installable (PWA) : on photographie une plante, Pl@ntNet propose les espèces
-probables, et on garde ses trouvailles dans un herbier personnel stocké sur l'appareil.
+probables, et on garde ses trouvailles dans « Mes plantes », sur son compte.
 
 ## Lancer en local
 
@@ -120,7 +120,7 @@ Remplir, puis « Coller du JSON » (ou « Importer » pour un fichier `.json`).
 
 ## Calendrier et rappels
 
-Sur une plante de l'herbier : « Suivre cette plante ». Les valeurs viennent du calendrier
+Dans « Mes plantes », sur une plante : « Suivre cette plante ». Les valeurs viennent du calendrier
 d'entretien de la fiche de l'espèce (sinon valeurs par défaut) et restent modifiables pour
 cette plante ; « Reprendre les valeurs de la fiche » les resynchronise.
 L'onglet Calendrier affiche les échéances, les retards et le conseil du jour (tiré des fiches).

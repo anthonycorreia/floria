@@ -1,7 +1,7 @@
 {
   "name": "Floria — identification de plantes",
   "short_name": "Floria",
-  "description": "Identifiez plantes et fleurs en photo et constituez votre herbier.",
+  "description": "Identifiez plantes et fleurs en photo et gardez la liste de vos plantes.",
   "lang": "fr",
   "start_url": "./#/identify",
   "scope": "./",

@@ -282,7 +282,7 @@ export async function renderSheetsList(view, { toast }) {
           <p>Créez une fiche, ou copiez le modèle JSON (menu « Exporter »), remplissez-le en suivant les explications, puis « Coller du JSON ».</p>
         </div>`}
 
-      ${missing.length && sheets.length ? `<p class="muted small">${missing.length} espèce${missing.length > 1 ? "s" : ""} de votre herbier sans fiche.</p>` : ""}
+      ${missing.length && sheets.length ? `<p class="muted small">${missing.length} espèce${missing.length > 1 ? "s" : ""} de vos plantes sans fiche.</p>` : ""}
     </section>`;
 
   const list = view.querySelector("#list");
@@ -375,7 +375,7 @@ export async function renderSheetPage(view, species, { toast }) {
       <header class="sheet-head standalone">
         <h2>${esc(commonName || species)}</h2>
         ${commonName ? `<p class="latin"><em>${esc(species)}</em></p>` : ""}
-        ${plants.length ? `<p class="aka">${plants.length} plante${plants.length > 1 ? "s" : ""} dans votre herbier :
+        ${plants.length ? `<p class="aka">${plants.length} plante${plants.length > 1 ? "s" : ""} dans vos plantes :
           ${plants.map((p) => `<a href="#/plant/${esc(p.id)}">${esc(p.nickname || new Date(p.createdAt).toLocaleDateString("fr-FR"))}</a>`).join(", ")}</p>` : ""}
         <button class="btn ghost small" data-sh="copy-one">Copier le JSON</button>
       </header>

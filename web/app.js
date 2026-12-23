@@ -273,7 +273,7 @@ function renderSheet(sp, { entry = null, resultIndex = null } = {}) {
 
       ${entry ? "" : `
         <div class="save-box">
-          <button class="btn primary big wide" data-act="save" data-i="${resultIndex}">Ajouter à mon herbier</button>
+          <button class="btn primary big wide" data-act="save" data-i="${resultIndex}">Ajouter à mes plantes</button>
         </div>`}
 
       ${entry ? `
@@ -317,7 +317,7 @@ function renderSheet(sp, { entry = null, resultIndex = null } = {}) {
         <div class="link-row" id="links">${links}</div>
       </section>
 
-      ${entry ? `<button class="btn danger wide" data-act="delete">Supprimer de l'herbier</button>` : ""}
+      ${entry ? `<button class="btn danger wide" data-act="delete">Supprimer de mes plantes</button>` : ""}
     </article>`;
 
   mountCare($("#care"), sp.scientificName, toast, { commonName: sp.commonNames[0] });
@@ -353,7 +353,7 @@ async function renderHerbier() {
   if (!items.length) {
     view.innerHTML = `
       <section class="empty-hero small">
-        <h2>Votre herbier est vide</h2>
+        <h2>Aucune plante pour l’instant</h2>
         <p>Chaque plante identifiée et enregistrée apparaîtra ici, avec vos photos et vos rappels.</p>
         <a class="btn primary" href="#/identify">Identifier une plante</a>
       </section>`;
@@ -416,7 +416,7 @@ view.addEventListener("click", async (e) => {
     case "save": await saveResult(i, el); break;
     case "delete": {
       const id = currentRoute().id;
-      if (confirm("Supprimer cette plante de votre herbier ?")) {
+      if (confirm("Supprimer cette plante ? Ses photos et rappels seront effacés.")) {
         await db.remove(id);
         toast("Plante supprimée");
         location.hash = "#/herbier";
@@ -467,12 +467,12 @@ async function saveResult(i, btn) {
     await db.put(entry);
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = "Ajouter à mon herbier";
+    btn.textContent = "Ajouter à mes plantes";
     toast(`Enregistrement impossible : ${e.message}`);
     return;
   }
   resetIdentify();
-  toast("Ajoutée à votre herbier");
+  toast("Ajoutée à vos plantes");
   location.hash = `#/plant/${entry.id}`;
 }
 
@@ -513,7 +513,7 @@ async function renderRoute() {
   let title = "Floria", tab = name, showBack = false;
 
   if (name === "herbier") {
-    title = "Mon herbier";
+    title = "Mes plantes";
     await renderHerbier();
   } else if (name === "fiches") {
     title = "Fiches d'entretien";
