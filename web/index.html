@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f4d3a">
+  <meta name="description" content="Identifiez plantes et fleurs en photo et constituez votre herbier.">
+  <title>Floria</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn back" id="backBtn" aria-label="Retour" hidden>
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="title">Floria</h1>
+    <span class="badge" id="modeBadge" hidden>Démo</span>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <nav class="tabbar" aria-label="Navigation">
+    <a href="#/identify" data-tab="identify">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span>Identifier</span>
+    </a>
+    <a href="#/calendrier" data-tab="calendrier">
+      <span class="tab-icon">
+        <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="M12 17c-1.6 0-2.5-1-2.5-2.2 0-1.4 2.5-3.3 2.5-3.3s2.5 1.9 2.5 3.3c0 1.2-.9 2.2-2.5 2.2z"/></svg>
+        <b class="tab-badge" id="dueBadge" hidden></b>
+      </span>
+      <span>Calendrier</span>
+    </a>
+    <a href="#/fiches" data-tab="fiches">
+      <svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg>
+      <span>Fiches</span>
+    </a>
+    <a href="#/herbier" data-tab="herbier">
+      <svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3z"/><path d="M5 17a3 3 0 013-3h11"/><path d="M12 11c0-3 2-4.5 4-5-0.5 2.5-2 4.5-4 5zm0 0c0-2-1.5-3-3-3.5 0.3 1.8 1.5 3 3 3.5z"/></svg>
+      <span>Herbier</span>
+    </a>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Entrées fichier : appareil photo et galerie -->
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+  <input type="file" id="galleryInput" accept="image/*" multiple hidden>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

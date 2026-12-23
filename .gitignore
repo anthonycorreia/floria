@@ -1,0 +1,4 @@
+.env
+__pycache__/
+# Données du serveur (fiches d'entretien) : recréées automatiquement
+data/

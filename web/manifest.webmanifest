@@ -1,0 +1,15 @@
+{
+  "name": "Floria — identification de plantes",
+  "short_name": "Floria",
+  "description": "Identifiez plantes et fleurs en photo et constituez votre herbier.",
+  "lang": "fr",
+  "start_url": "./#/identify",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f3ec",
+  "theme_color": "#1f4d3a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
