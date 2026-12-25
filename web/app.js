@@ -1,5 +1,6 @@
 import { db, care, migrateLocal, forgetAll } from "./db.js";
 import { api, AuthError, photoUrl } from "./api.js";
+import { openLightbox, closeLightbox } from "./lightbox.js";
 import { mountCare } from "./care.js";
 import { mountReminders } from "./reminders.js";
 import { renderCalendar, dueCount } from "./calendar.js";
@@ -103,6 +104,7 @@ function normalize(r) {
     powoId: r.powo?.id || null,
     images: (r.images || []).slice(0, 8).map((im) => ({
       url: im.url?.m || im.url?.s || im.url?.o,
+      big: im.url?.o || im.url?.m || null,
       organ: im.organ, author: im.author, license: im.license,
     })).filter((im) => im.url),
   };
@@ -234,15 +236,18 @@ function resultCard(r, i) {
     </a></li>`;
 }
 
+let sheetPhotos = []; // photos de la fiche affichée, pour la visionneuse
+
 function renderSheet(sp, { entry = null, resultIndex = null } = {}) {
   const name = sp.commonNames[0] || sp.scientificName;
   const userPhotos = entry
     ? entry.photos.map((p) => ({ src: photoSrc(p), cap: `Ma photo · ${organLabel(p.organ)}` }))
     : state.photos.map((p) => ({ src: p.url, cap: `Ma photo · ${organLabel(p.organ)}` }));
   const refPhotos = sp.images.map((im) => ({
-    src: im.url, cap: [organLabel(im.organ), im.author].filter(Boolean).join(" · "),
+    src: im.url, big: im.big, cap: [organLabel(im.organ), im.author].filter(Boolean).join(" · "),
   }));
   const hero = userPhotos[0] || refPhotos[0];
+  sheetPhotos = [...userPhotos, ...refPhotos];
   const others = sp.commonNames.slice(1, 5);
 
   const links = [
@@ -254,7 +259,7 @@ function renderSheet(sp, { entry = null, resultIndex = null } = {}) {
 
   view.innerHTML = `
     <article class="sheet">
-      ${hero ? `<figure class="hero"><img src="${esc(hero.src)}" alt="${esc(name)}"></figure>` : ""}
+      ${hero ? `<figure class="hero"><button class="zoom" data-act="zoom" data-i="0" aria-label="Agrandir la photo"><img src="${esc(hero.src)}" alt="${esc(name)}"></button></figure>` : ""}
       <header class="sheet-head">
         <h2>${esc(name)}</h2>
         <p class="latin"><em>${esc(sp.scientificName)}</em> ${esc(sp.author)}</p>
@@ -296,8 +301,8 @@ function renderSheet(sp, { entry = null, resultIndex = null } = {}) {
       <section class="block">
         <h3>Photos</h3>
         <div class="gallery">
-          ${[...userPhotos, ...refPhotos].map((p) => `
-            <figure><img src="${esc(p.src)}" alt="" loading="lazy"><figcaption>${esc(p.cap)}</figcaption></figure>`).join("")}
+          ${sheetPhotos.map((p, i) => `
+            <figure><button class="zoom" data-act="zoom" data-i="${i}" aria-label="Agrandir : ${esc(p.cap)}"><img src="${esc(p.src)}" alt="" loading="lazy"></button><figcaption>${esc(p.cap)}</figcaption></figure>`).join("")}
         </div>
       </section>` : ""}
 
@@ -406,6 +411,7 @@ view.addEventListener("click", async (e) => {
     case "retry": render(); break;
     case "gallery": $("#galleryInput").click(); break;
     case "identify": identify(); break;
+    case "zoom": openLightbox(sheetPhotos, i); break;
     case "remove":
       URL.revokeObjectURL(state.photos[i].url);
       state.photos.splice(i, 1);
@@ -552,7 +558,7 @@ $("#backBtn").addEventListener("click", () => {
   else location.hash = "#/herbier";
 });
 
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { closeLightbox(); render(); window.scrollTo(0, 0); });
 
 // ---------- Compte ----------
 let currentUser = null;

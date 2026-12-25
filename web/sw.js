@@ -1,7 +1,7 @@
 // Service worker : l'app s'ouvre même hors ligne (l'herbier reste consultable).
 // Stratégie « réseau d'abord » pour l'interface, afin de toujours avoir la dernière version.
-const CACHE = "floria-v10";
-const SHELL = ["./", "index.html", "style.css", "app.js", "db.js", "api.js", "care.js", "schedule.js", "reminders.js", "calendar.js", "sheets.js", "icon.svg", "manifest.webmanifest"];
+const CACHE = "floria-v11";
+const SHELL = ["./", "index.html", "style.css", "app.js", "db.js", "api.js", "care.js", "schedule.js", "reminders.js", "calendar.js", "sheets.js", "lightbox.js", "icon.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
