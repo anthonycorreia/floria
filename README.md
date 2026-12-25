@@ -110,13 +110,13 @@ Si le serveur est injoignable, les fiches restent lisibles (dernière version re
 
 Onglet **Fiches** → Exporter → « Copier le modèle (avec explications) » (ou le télécharger).
 Chaque champ est précédé d'un commentaire `//` qui dit quoi mettre et donne un exemple.
-Remplir, puis « Coller du JSON » (ou « Importer » pour un fichier `.json`).
+Remplir, puis bouton « JSON » et coller le texte.
 
 - Seul `species` (nom scientifique) est obligatoire.
 - Les commentaires `//` et `/* */` et les virgules en trop sont acceptés.
 - Plusieurs fiches : les mettre entre `[ ]`, séparées par des virgules.
 - Une fiche existante est mise à jour : les champs vides (`""` ou `null`) ne l'effacent pas.
-- « Sauvegarde de toutes les fiches (.json) » se réimporte telle quelle.
+- « Sauvegarde de toutes les fiches (.json) » se réimporte en collant son contenu dans « JSON ».
 
 ## Calendrier et rappels
 

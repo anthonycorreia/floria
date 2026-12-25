@@ -51,7 +51,7 @@ function templateText() {
     "// Modèle de fiche d'entretien Floria",
     "// 1. Remplissez les valeurs. Laissez \"\" (texte) ou null (nombre) si vous ne savez pas.",
     "// 2. Les lignes qui commencent par // sont des explications : inutile de les effacer.",
-    "// 3. Dans Floria : onglet Fiches, puis « Coller du JSON » (ou « Importer » pour un fichier .json).",
+    "// 3. Dans Floria : onglet Fiches, puis « JSON » : collez le modèle rempli.",
     "// Plusieurs fiches d'un coup : mettez-les entre [ ] en les séparant par une virgule.",
     "{",
   ];
@@ -176,11 +176,6 @@ async function knownSpecies() {
   return map; // nom scientifique -> nom commun
 }
 
-/** Importe un fichier JSON. Renvoie { created, updated, skipped }. */
-async function importFile(file) {
-  return importText(await file.text());
-}
-
 /** Importe du JSON (fiche seule, liste de fiches ou sauvegarde complète), commentaires acceptés. */
 async function importText(text) {
   let data;
@@ -234,8 +229,7 @@ export async function renderSheetsList(view, { toast }) {
     <section class="sheets">
       <div class="sheet-tools">
         <button class="btn primary small" data-sh="new">Nouvelle fiche</button>
-        <button class="btn ghost small" data-sh="import">Importer</button>
-        <button class="btn ghost small" data-sh="paste">Coller du JSON</button>
+        <button class="btn ghost small" data-sh="paste">JSON</button>
         <details class="menu">
           <summary class="btn ghost small">Exporter</summary>
           <div>
@@ -246,7 +240,6 @@ export async function renderSheetsList(view, { toast }) {
           </div>
         </details>
       </div>
-      <input type="file" id="importInput" accept=".json,.jsonc,.txt,application/json" hidden>
 
       <form class="new-sheet" id="pasteForm" hidden>
         <label>Collez une fiche (ou une liste de fiches) au format JSON
@@ -279,7 +272,7 @@ export async function renderSheetsList(view, { toast }) {
         <ul class="sheet-list" id="list"></ul>` : `
         <div class="empty-hero small">
           <h2>Aucune fiche d'entretien</h2>
-          <p>Créez une fiche, ou copiez le modèle JSON (menu « Exporter »), remplissez-le en suivant les explications, puis « Coller du JSON ».</p>
+          <p>Créez une fiche, ou copiez le modèle JSON (menu « Exporter »), remplissez-le en suivant les explications, puis « JSON ».</p>
         </div>`}
 
       ${missing.length && sheets.length ? `<p class="muted small">${missing.length} espèce${missing.length > 1 ? "s" : ""} de vos plantes sans fiche.</p>` : ""}
@@ -303,20 +296,6 @@ export async function renderSheetsList(view, { toast }) {
   };
   draw();
   view.querySelector("#q")?.addEventListener("input", (e) => draw(e.target.value));
-
-  const input = view.querySelector("#importInput");
-  input.addEventListener("change", async () => {
-    const file = input.files[0];
-    input.value = "";
-    if (!file) return;
-    try {
-      const r = await importFile(file);
-      toast(`Import : ${r.created} créée(s), ${r.updated} mise(s) à jour${r.skipped ? `, ${r.skipped} ignorée(s)` : ""}`);
-      renderSheetsList(view, { toast });
-    } catch (e) {
-      toast(`Import impossible : ${e.message}`);
-    }
-  });
 
   const pasteForm = view.querySelector("#pasteForm");
   pasteForm.addEventListener("submit", async (e) => {
@@ -348,7 +327,6 @@ export async function renderSheetsList(view, { toast }) {
     if (!act) return;
     if (act === "new") { form.hidden = false; pasteForm.hidden = true; form.species.focus(); }
     else if (act === "cancel") form.hidden = true;
-    else if (act === "import") input.click();
     else if (act === "paste") { pasteForm.hidden = false; form.hidden = true; pasteForm.json.focus(); }
     else if (act === "paste-cancel") pasteForm.hidden = true;
     else if (act === "copy-template") await copyJson(templateText(), view.querySelector("#jsonBox"), toast, "Modèle copié, avec ses explications");
